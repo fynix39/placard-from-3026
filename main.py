@@ -8,6 +8,7 @@ byte-identical output. No network, no input, no randomness.
 """
 
 import os
+import sys
 
 TEXT = (
     "Recovered from between sofa cushions, this remote control changed "
@@ -16,7 +17,30 @@ TEXT = (
 )
 
 
+def validate(text: str) -> None:
+    """Fail loudly if the placard ever violates the competition gate.
+
+    The gate is 1-280 characters, UTF-8, not whitespace only, and the entry
+    must read as one sentence. The text is fixed, so this check passes on
+    every run today; it exists so a future text change can never silently
+    produce an unjudgeable entry.
+    """
+    encoded = text.encode("utf-8")
+    if not (1 <= len(text) <= 280):
+        sys.exit(f"gate: placard is {len(text)} chars, must be 1-280")
+    if not text.strip():
+        sys.exit("gate: placard is whitespace only")
+    if text.strip() != text:
+        sys.exit("gate: placard has leading or trailing whitespace")
+    if text.count(".") != 1 or not text.rstrip().endswith("."):
+        sys.exit("gate: placard must be exactly one sentence ending in '.'")
+    if len(encoded) != len(text):
+        # ASCII text only: keep the entry plain and byte-count == char count.
+        sys.exit("gate: placard must be plain ASCII")
+
+
 def main() -> None:
+    validate(TEXT)
     out_dir = os.environ.get("PLACARD_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "entry.txt"), "w",
